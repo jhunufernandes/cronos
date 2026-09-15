@@ -1,0 +1,8 @@
+# Editor/IDE
+.vscode/
+
+# OS files
+.DS_Store
+
+# Local env files
+.env
