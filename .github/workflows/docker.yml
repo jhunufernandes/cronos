@@ -16,5 +16,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    uses: jhunufernandes/python-github-actions/.github/workflows/lint.yml@main
+    with:
+      python_version: "3.14"
+      install_args: "-e .[dev]"
   build:
+    if: github.event_name == 'push'
+    needs:
+      - lint
     uses: jhunufernandes/python-github-actions/.github/workflows/docker.yml@main

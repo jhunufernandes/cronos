@@ -1,0 +1,83 @@
+[build-system]
+build-backend = "setuptools.build_meta"
+requires = [
+  "setuptools >= 61.0",
+]
+
+[project]
+name = "cronos"
+version = "0.1.0"
+authors = [
+  { name = "Jhunu Fernandes", email = "jhunu.fernandes@gmail.com" },
+]
+description = "heartbeat scheduling library and cron Docker base image"
+readme = "README.md"
+requires-python = ">= 3.14"
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Topic :: Software Development :: Libraries",
+  "Topic :: Software Development",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+"Homepage" = "https://github.com/jhunufernandes/cronos"
+"Bug Tracker" = "https://github.com/jhunufernandes/cronos/issues"
+"Source" = "https://github.com/jhunufernandes/cronos"
+"Documentation" = "https://jhunufernandes.github.io/cronos"
+"Changelog" = "https://github.com/jhunufernandes/cronos/releases"
+
+[project.optional-dependencies]
+dev = [
+  "coverage[toml]",
+  "mkdocs",
+  "ruff",
+  "ty",
+]
+tests = [
+  "coverage[toml]",
+]
+stage = [
+  "build",
+  "coverage[toml]",
+  "mkdocs",
+  "python-docs-generator @ git+https://github.com/jhunufernandes/python-docs-generator"
+]
+
+[tool.coverage.run]
+branch = true
+command_line = "-m unittest discover -v"
+
+[tool.coverage.report]
+omit = [
+  "tests/*",
+]
+show_missing = true
+exclude_lines = [
+    "def _",
+    "if typing.TYPE_CHECKING:",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "^\\s*\\.\\.\\.$",
+]
+
+[tool.ruff]
+line-length = 119
+
+[tool.ruff.lint]
+select = [
+  "ALL",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = [
+  "PT009",  # pytest-unittest-assertion
+  "PT027",  # pytest-unittest-raises-assertion
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

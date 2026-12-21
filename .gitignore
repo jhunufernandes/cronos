@@ -6,3 +6,19 @@
 
 # Local env files
 .env
+
+# Environments
+.venv
+venv
+*.venv
+
+# Python build artifacts
+__pycache__
+build
+dist
+site
+*.coverage
+*.egg-info
+
+# Cache directories
+*_cache

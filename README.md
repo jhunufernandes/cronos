@@ -1,13 +1,94 @@
 # cronos
 
-A Docker base image that runs any command on a cron schedule, as an
-unprivileged user, inside a container.
+Scheduling for unattended jobs, in two forms:
 
-`cronos` is generic: child images add their own application code and pick
-whatever command they want to schedule. One well-known consumer is
+- **`cronos` Python package** — `Heartbeat` and `HeartbeatScheduler` repeat
+  zero-argument jobs on a fixed interval in daemon threads.
+- **Docker base image** — runs any command on a cron schedule, as an
+  unprivileged user, inside a container.
+
+## Python package
+
+### Install
+
+```bash
+pip install cronos
+```
+
+`cronos` has no runtime dependencies beyond the Python standard library and
+requires Python 3.14+.
+
+### Heartbeat
+
+Repeat any zero-argument job returning `None`:
+
+```python
+import cronos
+
+
+def process_documents():
+    ...
+
+
+hb = cronos.Heartbeat(
+    process_documents,
+    name="documents",
+    interval_seconds=300.0,
+)
+hb.start()  # daemon thread; the first cycle runs immediately
+# ...
+hb.stop()
+```
+
+`Heartbeat` has no knowledge of folders or libraries such as
+[forager](https://github.com/jhunufernandes/forager); any zero-argument job
+returning `None` can be scheduled. Job-level exceptions are caught and stored as
+`str(exception)` in `status["last_error"]`, so they never kill the scheduling
+loop. A successful cycle clears `last_error`.
+
+Cycles run on a fixed grid: a slow cycle shortens the next pause instead of
+postponing the schedule. `hb.status` is a thread-safe snapshot containing
+`name`, `running`, `last_run_at`, `last_duration_seconds`, `runs`, and
+`last_error`. `start()`, `stop()`, `run_once()`, and `running` remain available
+for manual control and inspection. `run_once()` returns `None`.
+
+### HeartbeatScheduler
+
+Use `HeartbeatScheduler` when an application owns several independent jobs and
+wants to manage their lifecycles together:
+
+```python
+scheduler = cronos.HeartbeatScheduler(
+    {
+        "documents": cronos.Heartbeat(process_documents, name="documents"),
+        "cleanup": cronos.Heartbeat(cleanup, name="cleanup", interval_seconds=600.0),
+    }
+)
+scheduler.start()
+# ...
+scheduler.stop(timeout=5.0)
+```
+
+The scheduler is application-agnostic: it does not build jobs or know their
+configuration. `run_once(name)` executes one named cycle and returns `None`;
+`status()` returns every heartbeat snapshot keyed by public job name. The input
+mapping is copied during construction.
+
+### API
+
+- `Heartbeat(job, *, name="heartbeat", interval_seconds=300.0)` — repeat any zero-argument job returning `None`.
+- `HeartbeatScheduler(heartbeats)` — start, stop, inspect, and manually run a named mapping of heartbeats.
+
+All of these names are available directly from `cronos`. Implementation modules
+are `cronos.heartbeat` and `cronos.scheduler`.
+
+## Docker base image
+
+The Docker image is generic: child images add their own application code and
+pick whatever command they want to schedule. One well-known consumer is
 [renamely](https://github.com/jhunufernandes/renamely).
 
-## Configuration
+### Configuration
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -30,7 +111,7 @@ At container start the entrypoint:
 cron file, but avoid single quotes inside it. Cron fires in UTC unless you
 pass `-e TZ=<tz>` to `docker run`.
 
-## Usage
+### Usage
 
 ```sh
 docker run -d \
@@ -57,15 +138,26 @@ COPY prestart.sh /app/prestart.sh
 
 ## Development
 
-The whole project is a `Dockerfile` plus a POSIX `entrypoint.sh` — nothing
-else. Sanity-check the shell script with:
+Requires Python ≥ 3.14.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -e .[dev]   # coverage + ruff + ty
+
+.venv/bin/ruff check .
+.venv/bin/ty check cronos
+.venv/bin/python -m unittest discover -v
+```
+
+Sanity-check the entrypoint shell script with:
 
 ```sh
 sh -n entrypoint.sh
 ```
 
 Images are built and pushed to GHCR by CI on every push to `main`
-(see [.github/workflows/docker.yml](.github/workflows/docker.yml)).
+(see [.github/workflows/docker.yml](.github/workflows/docker.yml)), and the
+Python package runs tests, lint, and releases on GitHub Actions.
 
 ## License
 
